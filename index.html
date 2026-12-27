@@ -116,6 +116,32 @@ $("saveM").onclick=async()=>{if(!v("name"))return say("IGN dao");if(await put("m
 $("saveN").onclick=()=>v("title")?put("notices/n"+Date.now(),{title:v("title"),body:v("body"),pin:$("pin").checked,at:Date.now()},["title","body","pin"]):say("Title dao");
 $("saveT").onclick=()=>v("tname")?put("tourneys/t"+Date.now(),{name:v("tname"),place:v("place"),kills:+v("kills")||0,prize:v("prize"),at:Date.now()},["tname","place","kills","prize"]):say("Tournament name dao");
 })();
+</script><script>
+(()=>{
+const P=firebase.firestore.DocumentReference.prototype, S=P.set;
+P.set=function(d,o){return S.call(this,d,o||{merge:true})};
+const db=firebase.firestore(), L=["Member","Custom Player","Local Tournament","eSports"];
+const box=document.createElement("div");box.className="card";
+document.getElementById("roster").append(box);
+const say=t=>document.getElementById("status").textContent=t;
+const save=(id,data)=>db.doc("members/"+id).update(data).then(()=>say("✅ Save hoyeche")).catch(e=>say("❌ "+e.code));
+db.collection("members").onSnapshot(s=>{
+  box.innerHTML="<h2>PROMOTION & POINTS</h2>";
+  s.docs.forEach(doc=>{
+    const m=doc.data(), i=Math.max(0,L.indexOf(m.tier));
+    const r=document.createElement("div"), t=document.createElement("b");
+    r.style.cssText="border-top:1px solid #4a1823;padding:10px 0";
+    t.textContent=m.name+" · "+L[i]+" · "+(m.pts||0)+" pts";
+    r.append(t,document.createElement("br"));
+    [["⬆ Promote",()=>i<3&&save(doc.id,{tier:L[i+1]})],
+     ["⬇ Demote",()=>i>0&&save(doc.id,{tier:L[i-1]})],
+     ["+10",()=>save(doc.id,{pts:firebase.firestore.FieldValue.increment(10)})],
+     ["-10",()=>save(doc.id,{pts:firebase.firestore.FieldValue.increment(-10)})]
+    ].forEach(([n,f])=>{const b=document.createElement("button");b.textContent=n;b.onclick=f;b.style.cssText="margin:6px 6px 0 0;padding:8px 12px";r.append(b)});
+    box.append(r);
+  });
+});
+})();
 </script>
 </body>
 </html>
