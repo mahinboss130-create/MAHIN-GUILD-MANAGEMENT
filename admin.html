@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mahin Guild Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#07060a;--card:#121117;--red:#e01e48;--tx:#fff;--mut:#a5a2ad;--line:#4a1823}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:radial-gradient(120% 420px at top,#340d16,var(--bg));background-color:var(--bg);color:var(--tx);font:500 17px Rajdhani,system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:16px}
+h1,h2{font-family:Orbitron,sans-serif;font-size:17px;margin:0 0 12px}
+h1{font-size:19px}h1 span{color:var(--red)}
+header{display:flex;gap:14px;align-items:center}
+.logo{background:var(--red);border-radius:14px;padding:18px 12px;font:700 18px Orbitron,sans-serif}
+#status,small,p{color:var(--mut);margin:0}
+nav{display:flex;gap:8px;overflow-x:auto;padding:16px 0}
+button,input,select,label{font:700 17px Rajdhani,system-ui,sans-serif;color:var(--tx);border:1px solid #2c2a33;border-radius:14px;background:#09080c;padding:12px 16px}
+input,select,label,.wide{display:block;width:100%;margin-bottom:10px;font-weight:500}
+label input{display:inline;width:auto;margin:0 8px 0 0}
+button{cursor:pointer}
+button.on,.wide{background:linear-gradient(135deg,var(--red),#9c1730);border-color:var(--red);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid b{display:block;font:700 30px Orbitron,sans-serif;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.row div{flex:1;min-width:0}.row button{padding:6px 10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">MG</div><div><h1>MAHIN <span>GUILD</span></h1><div id="status">Connecting…</div></div></header>
+<nav><button data-t="hq" class="on">HQ</button><button data-t="roster">ROSTER</button><button data-t="news">NOTICES</button><button data-t="tour">TOURNEYS</button><button data-t="keys">KEYS</button></nav>
+
+<div id="hq">
+<div class="grid">
+<div class="card"><small>ROSTER MEMBERS</small><b id="cm">0</b><small id="ct"></small></div>
+<div class="card"><small>ACTIVE NOTICES</small><b id="cn">0</b><small id="cp"></small></div>
+<div class="card"><small>TOURNAMENTS</small><b id="cr">0</b><small>Records</small></div>
+<div class="card"><small>TOTAL KILLS</small><b id="ck">0</b><small>Tournaments</small></div>
+</div>
+<div class="card"><h2>PINNED NOTICES</h2><div id="pinned"></div></div>
+<div class="card"><h2>RECENT TOURNAMENTS</h2><div id="recent"></div></div>
+</div>
+
+<div id="roster" hidden>
+<div class="card"><h2>ADD GUILD MEMBER</h2>
+<input id="name" placeholder="IGN (e.g. MG_Shadow)"><input id="uid" placeholder="Free Fire UID">
+<select id="role"><option>Rusher</option><option>Sniper</option><option>Support</option><option>IGL</option><option>Member</option><option>Officer</option><option>Co-Leader</option><option>Leader</option></select>
+<input id="pts" type="number" placeholder="Points"><label><input type="checkbox" id="trial">Trial Member</label>
+<button class="wide" id="saveM">+ ADD MEMBER</button></div>
+<div class="card"><input id="search" placeholder="Search IGN or UID"><div id="members"></div></div>
+</div>
+
+<div id="news" hidden>
+<div class="card"><h2>BROADCAST NOTICE</h2>
+<input id="title" placeholder="Title (e.g. Scrims 9:00 PM)"><input id="body" placeholder="Room ID / Rules / War briefing">
+<label><input type="checkbox" id="pin">Pin</label><button class="wide" id="saveN">POST</button></div>
+<div class="card" id="notices"></div>
+</div>
+
+<div id="tour" hidden>
+<div class="card"><h2>LOG TOURNAMENT RECORD</h2>
+<input id="tname" placeholder="Tournament Name"><input id="place" placeholder="Placement (e.g. #1 Booyah)"><input id="kills" type="number" placeholder="Kills"><input id="prize" placeholder="Prize / Points">
+<button class="wide" id="saveT">SAVE RECORD</button></div>
+<div class="card" id="tourneys"></div>
+</div>
+
+<div id="keys" hidden>
+<div class="card"><h2>ADMIN LOGIN</h2><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button class="wide" id="login">LOGIN</button><button class="wide" id="logout">LOGOUT</button><p id="who">Guest</p></div>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id), say=t=>$("status").textContent=t;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>document.querySelectorAll("nav button").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.t).hidden=x!==b}));
+const timer=setTimeout(()=>say("Load hocche na. Internet ar Firebase check koro."),10000);
+if(!window.firebase){clearTimeout(timer);return say("Internet on kore abar kholo.")}
+firebase.initializeApp({apiKey:"AIzaSyCk8e_b8YcDObUGBnoDfjmOXP0h0FQLI40",authDomain:"mahin-guild.firebaseapp.com",projectId:"mahin-guild",storageBucket:"mahin-guild.firebasestorage.app",messagingSenderId:"7863220367",appId:"1:7863220367:web:a9145b12a57eaf34e798fa"});
+const db=firebase.firestore(), auth=firebase.auth();
+auth.onAuthStateChanged(u=>$("who").textContent=u?"Login: "+u.email+" | UID: "+u.uid:"Guest");
+$("login").onclick=()=>auth.signInWithEmailAndPassword($("email").value.trim(),$("pass").value).then(()=>say("✅ Login hoyeche")).catch(e=>say("❌ "+e.code));
+$("logout").onclick=()=>auth.signOut();
+let M=[],N=[],T=[],editing=null;
+const run=async f=>{try{await f();say("✅ Save hoyeche");return true}catch(e){say("❌ Save hoyni: "+e.code);return false}};
+const row=(title,sub,btns=[])=>{const r=document.createElement("div"),d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("small");r.className="row";b.textContent=title;s.textContent=sub;d.append(b,document.createElement("br"),s);r.append(d);btns.forEach(([t,f])=>{const x=document.createElement("button");x.textContent=t;x.onclick=f;r.append(x)});return r};
+const del=path=>["🗑",e=>{const b=e.currentTarget;if(b.textContent!=="Sure?"){b.textContent="Sure?";setTimeout(()=>b.textContent="🗑",3000);return}run(()=>db.doc(path).delete())}];
+const fill=(id,rows,empty)=>{if(rows.length)$(id).replaceChildren(...rows);else $(id).textContent=empty};
+const head=n=>(n.pin?"📌 ":"")+(n.title||n.text);
+const sub=n=>(n.body?n.body+" · ":"")+new Date(n.at).toLocaleString();
+const tsub=t=>[t.place,(t.kills||0)+" kills",t.prize].filter(Boolean).join(" · ");
+function draw(){
+  const q=$("search").value.toLowerCase();
+  $("cm").textContent=M.length;$("ct").textContent=M.filter(m=>m.trial).length+" on trial";
+  $("cn").textContent=N.length;$("cp").textContent=N.filter(n=>n.pin).length+" pinned";
+  $("cr").textContent=T.length;$("ck").textContent=T.reduce((a,t)=>a+(t.kills||0),0);
+  fill("members",M.filter(m=>(m.name+" "+m.uid).toLowerCase().includes(q)).sort((a,b)=>b.pts-a.pts).map(m=>row(m.name+" · "+m.role+(m.trial?" (Trial)":""),"UID: "+m.uid+" · "+m.pts+" pts",[["✏️",()=>{editing=m.id;["name","uid","role","pts"].forEach(k=>$(k).value=m[k]);$("trial").checked=!!m.trial;$("saveM").textContent="SAVE MEMBER";$("name").focus()}],del("members/"+m.id)])),"No roster members found.");
+  const news=[...N].sort((a,b)=>(!!b.pin-!!a.pin)||b.at-a.at);
+  fill("notices",news.map(n=>row(head(n),sub(n),[del("notices/"+n.id)])),"No notices posted yet.");
+  fill("pinned",news.filter(n=>n.pin).map(n=>row(head(n),sub(n))),"No pinned notices.");
+  const recs=[...T].sort((a,b)=>b.at-a.at);
+  fill("tourneys",recs.map(t=>row(t.name,tsub(t),[del("tourneys/"+t.id)])),"No tournament records logged.");
+  fill("recent",recs.slice(0,3).map(t=>row(t.name,tsub(t))),"No tournament records yet.");
+}
+const watch=(c,set)=>db.collection(c).onSnapshot(s=>{clearTimeout(timer);set(s.docs.map(d=>({...d.data(),id:d.id})));say("🟢 Live");draw()},e=>{clearTimeout(timer);say("❌ "+e.code)});
+watch("members",x=>M=x);watch("notices",x=>N=x);watch("tourneys",x=>T=x);
+$("search").oninput=draw;
+const v=id=>$(id).value.trim(), clear=(...a)=>a.forEach(i=>{$(i).value="";$(i).checked=false});
+const put=async(path,data,fields)=>{if(await run(()=>db.doc(path).set(data))){clear(...fields);return true}};
+$("saveM").onclick=async()=>{if(!v("name"))return say("IGN dao");if(await put("members/"+(editing||"m"+Date.now()),{name:v("name"),uid:v("uid"),role:v("role"),pts:+v("pts")||0,trial:$("trial").checked},["name","uid","pts","trial"])){editing=null;$("saveM").textContent="+ ADD MEMBER"}};
+$("saveN").onclick=()=>v("title")?put("notices/n"+Date.now(),{title:v("title"),body:v("body"),pin:$("pin").checked,at:Date.now()},["title","body","pin"]):say("Title dao");
+$("saveT").onclick=()=>v("tname")?put("tourneys/t"+Date.now(),{name:v("tname"),place:v("place"),kills:+v("kills")||0,prize:v("prize"),at:Date.now()},["tname","place","kills","prize"]):say("Tournament name dao");
+})();
+</script><script>
+(()=>{
+const P=firebase.firestore.DocumentReference.prototype, S=P.set;
+P.set=function(d,o){return S.call(this,d,o||{merge:true})};
+const db=firebase.firestore(), L=["Member","Custom Player","Local Tournament","eSports"];
+const box=document.createElement("div");box.className="card";
+document.getElementById("roster").append(box);
+const say=t=>document.getElementById("status").textContent=t;
+const save=(id,data)=>db.doc("members/"+id).update(data).then(()=>say("✅ Save hoyeche")).catch(e=>say("❌ "+e.code));
+db.collection("members").onSnapshot(s=>{
+  box.innerHTML="<h2>PROMOTION & POINTS</h2>";
+  s.docs.forEach(doc=>{
+    const m=doc.data(), i=Math.max(0,L.indexOf(m.tier));
+    const r=document.createElement("div"), t=document.createElement("b");
+    r.style.cssText="border-top:1px solid #4a1823;padding:10px 0";
+    t.textContent=m.name+" · "+L[i]+" · "+(m.pts||0)+" pts";
+    r.append(t,document.createElement("br"));
+    [["⬆ Promote",()=>i<3&&save(doc.id,{tier:L[i+1]})],
+     ["⬇ Demote",()=>i>0&&save(doc.id,{tier:L[i-1]})],
+     ["+10",()=>save(doc.id,{pts:firebase.firestore.FieldValue.increment(10)})],
+     ["-10",()=>save(doc.id,{pts:firebase.firestore.FieldValue.increment(-10)})]
+    ].forEach(([n,f])=>{const b=document.createElement("button");b.textContent=n;b.onclick=f;b.style.cssText="margin:6px 6px 0 0;padding:8px 12px";r.append(b)});
+    box.append(r);
+  });
+});
+})();
+</script>
+</body>
+</html>
