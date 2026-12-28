@@ -142,6 +142,31 @@ db.collection("members").onSnapshot(s=>{
   });
 });
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), P=firebase.firestore.DocumentReference.prototype, S=P.set;
+const ph=document.createElement("input");ph.type="tel";ph.placeholder="Phone number";
+document.getElementById("saveM").before(ph);
+P.set=function(d,o){
+  const n=ph.value.trim();
+  if(n&&this.path.startsWith("members/")){ph.value="";db.doc("phones/"+this.id).set({phone:n}).catch(e=>alert("Number save hoyni: "+e.code))}
+  return S.call(this,d,o);
+};
+const box=document.createElement("div");box.className="card";
+document.getElementById("roster").append(box);
+let M=[],N={},a,b;
+const draw=()=>{
+  box.innerHTML="<h2>MEMBER NUMBERS</h2>";
+  M.forEach(m=>{const r=document.createElement("p");r.textContent=m.name+" · UID: "+m.uid+" · "+(N[m.id]||"number nai");box.append(r)});
+};
+firebase.auth().onAuthStateChanged(u=>{
+  if(a){a();b();a=null}
+  N={};box.innerHTML="";
+  if(!u)return;
+  a=db.collection("members").onSnapshot(s=>{M=s.docs.map(d=>({...d.data(),id:d.id}));draw()});
+  b=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data().phone);draw()});
+});
+})();
 </script>
 </body>
 </html>
