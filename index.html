@@ -154,6 +154,27 @@ OneSignalDeferred.push(async function(OneSignal){
     serviceWorkerParam:{scope:"/MAHIN-GUILD-MANAGEMENT/"}
   });
 });
+</script><style>
+:root{--bg:#000;--card:#0d0505;--red:#ff1020;--line:#ff1020}
+body{background:radial-gradient(100% 500px at top,#4a0006,#000)!important;padding-bottom:90px}
+.card{border-width:2px;box-shadow:0 0 14px #f008,inset 0 0 18px #f003}
+.grid b{color:#ff1020}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;justify-content:space-around;background:#000;border-top:2px solid #ff1020;padding:10px 6px}
+nav button{padding:10px;font-size:15px}
+</style>
+<script>
+(()=>{
+const main=document.querySelector("main"), header=document.querySelector("header");
+const img=document.createElement("img");img.style.cssText="width:100%;border-radius:14px;border:2px solid #f00;display:none";
+main.prepend(img);
+fetch("https://api.github.com/repos/mahinboss130-create/MAHIN-GUILD-MANAGEMENT/contents/").then(r=>r.json()).then(f=>{const p=f.find(x=>/\.(png|jpe?g)$/i.test(x.name));if(p){img.src=encodeURIComponent(p.name);img.style.display="block";header.querySelector(".logo").hidden=true}});
+const card=document.createElement("div");card.className="card";card.innerHTML="<h2>TOP PLAYERS</h2><div></div>";
+document.querySelector("#hq .grid").after(card);
+firebase.firestore().collection("members").onSnapshot(s=>{
+  const list=card.lastChild;list.textContent=s.size?"":"Ekhono keu nai";
+  s.docs.map(d=>d.data()).sort((a,b)=>(b.pts||0)-(a.pts||0)).slice(0,3).forEach((m,i)=>{const p=document.createElement("div");p.className="row";p.textContent=["🥇","🥈","🥉"][i]+" "+m.name+" — "+(m.pts||0)+" pts";list.append(p)});
+});
+})();
 </script>
 </body>
 </html>
