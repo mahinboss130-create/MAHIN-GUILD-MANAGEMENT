@@ -75,11 +75,12 @@ button.on,.wide{background:linear-gradient(135deg,var(--red),#9c1730);border-col
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script><script>
+<script>
 const I=firebase.initializeApp;
 firebase.initializeApp=c=>{const a=I.call(firebase,c);firebase.firestore().enablePersistence({synchronizeTabs:true}).catch(()=>{});return a};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("OneSignalSDKWorker.js").catch(()=>{});
 </script>
+  <script>
 (async()=>{
 const $=id=>document.getElementById(id), say=t=>$("status").textContent=t;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>document.querySelectorAll("nav button").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.t).hidden=x!==b}));
