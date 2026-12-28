@@ -144,6 +144,16 @@ db.collection("members").onSnapshot(s=>{
 })();
 </script><style>
 #keys,[data-t="keys"],#roster .card:first-of-type,#news .card:first-of-type,#tour .card:first-of-type,#roster button,.row button{display:none!important}
-</style>
+</style><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async function(OneSignal){
+  await OneSignal.init({
+    appId:"3fc4023a-67db-4f7f-87a9-a13c7049e6c2",
+    serviceWorkerPath:"MAHIN-GUILD-MANAGEMENT/OneSignalSDKWorker.js",
+    serviceWorkerParam:{scope:"/MAHIN-GUILD-MANAGEMENT/"}
+  });
+});
+</script>
 </body>
 </html>
