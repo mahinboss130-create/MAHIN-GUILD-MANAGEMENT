@@ -242,6 +242,72 @@ firebase.auth().onAuthStateChanged(u=>{
   b=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data());draw()});
 });
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), P=firebase.firestore.DocumentReference.prototype;
+const admin=location.pathname.includes("admin");
+const pages=["local","esports"].map(t=>document.getElementById("team-"+t));
+const make=(tag,props)=>Object.assign(document.createElement(tag),props);
+const logos={}, picked={};
+const show=()=>pages.forEach(page=>page.querySelectorAll(".card h2").forEach(h=>{
+  const src=logos[h.textContent];
+  if(!src||h.parentNode.querySelector("img.tlogo"))return;
+  const img=make("img",{className:"tlogo",src});
+  img.style.cssText="display:block;width:96px;height:96px;object-fit:cover;border-radius:50%;margin:0 auto 10px";
+  h.before(img);
+}));
+pages.forEach(p=>new MutationObserver(show).observe(p,{childList:true,subtree:true}));
+db.collection("teams").onSnapshot(s=>{s.docs.forEach(d=>{const t=d.data();if(t.logo)logos[t.name]=t.logo});pages.forEach(p=>p.querySelectorAll("img.tlogo").forEach(i=>i.remove()));show()});
+if(!admin)return;
+
+pages.forEach(page=>{
+  if(page.querySelector('input[type=file]'))return;
+  const type=page.id.slice(5), file=make("input",{type:"file",accept:"image/*"});
+  page.querySelector("button.wide").before(make("small",{textContent:"Team logo"}),file);
+  file.onchange=()=>{
+    const img=new Image();
+    img.onload=()=>{const c=make("canvas",{width:160,height:160}),m=Math.min(img.width,img.height);
+      c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);
+      picked[type]={data:c.toDataURL("image/jpeg",.8),file};URL.revokeObjectURL(img.src)};
+    if(file.files[0])img.src=URL.createObjectURL(file.files[0]);
+  };
+});
+const S1=P.set;
+P.set=function(d,o){
+  if(!this.path.startsWith("teams/"))return S1.call(this,d,o);
+  const p=picked[d.type];
+  if(p){d={...d,logo:p.data};p.file.value="";delete picked[d.type]}
+  return S1.call(this,d,{merge:true});
+};
+
+if(document.querySelector('input[placeholder="Player 1 number"]'))return;
+const fields={}, boxes={};
+pages.forEach(page=>{
+  const type=page.id.slice(5);
+  fields[type]=[...page.querySelectorAll('input[placeholder$="UID"]')].map((u,i)=>{const x=make("input",{type:"tel",placeholder:"Player "+(i+1)+" number"});u.after(x);return x});
+  boxes[type]=make("div",{className:"card"});page.append(boxes[type]);
+});
+const S2=P.set;
+P.set=function(d,o){
+  if(this.path.startsWith("teams/")){
+    const n={};fields[d.type].forEach((x,i)=>{if(x.value.trim())n["p"+i]=x.value.trim();x.value=""});
+    if(Object.keys(n).length)db.doc("phones/"+this.id).set(n,{merge:true}).catch(e=>alert("Number save hoyni: "+e.code));
+  }
+  return S2.call(this,d,o);
+};
+let T=[],N={},a,b;
+const draw=()=>Object.keys(boxes).forEach(type=>{
+  boxes[type].innerHTML="<h2>TEAM NUMBERS</h2>";
+  T.filter(t=>t.type===type).forEach(t=>t.players.forEach((p,i)=>boxes[type].append(make("p",{textContent:t.name+" · "+(p.n||"Player "+(i+1))+": "+((N[t.id]||{})["p"+i]||"number nai")}))));
+});
+firebase.auth().onAuthStateChanged(u=>{
+  if(a){a();b();a=null}
+  Object.values(boxes).forEach(x=>x.hidden=!u);
+  if(!u)return;
+  a=db.collection("teams").onSnapshot(s=>{T=s.docs.map(d=>({...d.data(),id:d.id}));draw()});
+  b=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data());draw()});
+});
+})();
 </script>
 </body>
 </html>
