@@ -310,6 +310,28 @@ if(admin)firebase.auth().onAuthStateChanged(u=>{
   if(u)stop=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data().phone);draw()});
 });
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), admin=location.pathname.includes("admin");
+let M=[], N={}, stop=null;
+const boxes=[["custom","Custom Player"],["team-local","Local Tournament"],["team-esports","eSports"]].map(([id,tier])=>{
+  const box=document.createElement("div");box.className="card";
+  const page=document.getElementById(id);if(page)page.append(box);
+  return [box,tier];
+});
+const draw=()=>boxes.forEach(([box,tier])=>{
+  box.innerHTML="<h2></h2>";box.firstChild.textContent="PROMOTED: "+tier.toUpperCase();
+  const list=M.filter(m=>m.tier===tier);
+  if(!list.length)box.append("Ekhono keu nai.");
+  list.forEach(m=>{const p=document.createElement("p");p.textContent=m.name+" · UID: "+(m.uid||"nai")+(admin?" · "+(N[m.id]||"number nai"):"");box.append(p)});
+});
+db.collection("members").onSnapshot(s=>{M=s.docs.map(d=>({...d.data(),id:d.id}));draw()});
+if(admin)firebase.auth().onAuthStateChanged(u=>{
+  if(stop){stop();stop=null}
+  N={};draw();
+  if(u)stop=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data().phone);draw()});
+});
+})();
 </script>
 </body>
 </html>
