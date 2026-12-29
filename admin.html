@@ -209,6 +209,39 @@ nav.style.justifyContent="flex-start";
   },e=>say("❌ "+e.code));
 });
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), P=firebase.firestore.DocumentReference.prototype, S=P.set;
+const boxes={}, fields={};
+["local","esports"].forEach(type=>{
+  const page=document.getElementById("team-"+type);
+  fields[type]=[...page.querySelectorAll('input[placeholder$="UID"]')].map((u,i)=>{
+    const x=document.createElement("input");x.type="tel";x.placeholder="Player "+(i+1)+" number";u.after(x);return x;
+  });
+  boxes[type]=document.createElement("div");boxes[type].className="card";page.append(boxes[type]);
+});
+P.set=function(d,o){
+  if(this.path.startsWith("teams/")){
+    const n={};fields[d.type].forEach((x,i)=>{if(x.value.trim())n["p"+i]=x.value.trim();x.value=""});
+    if(Object.keys(n).length)db.doc("phones/"+this.id).set(n,{merge:true}).catch(e=>alert("Number save hoyni: "+e.code));
+  }
+  return S.call(this,d,o);
+};
+let T=[],N={},a,b;
+const draw=()=>Object.keys(boxes).forEach(type=>{
+  boxes[type].innerHTML="<h2>TEAM NUMBERS</h2>";
+  T.filter(t=>t.type===type).forEach(t=>t.players.forEach((p,i)=>{
+    const r=document.createElement("p");r.textContent=t.name+" · "+(p.n||"Player "+(i+1))+": "+((N[t.id]||{})["p"+i]||"number nai");boxes[type].append(r);
+  }));
+});
+firebase.auth().onAuthStateChanged(u=>{
+  if(a){a();b();a=null}
+  Object.values(boxes).forEach(x=>x.hidden=!u);
+  if(!u)return;
+  a=db.collection("teams").onSnapshot(s=>{T=s.docs.map(d=>({...d.data(),id:d.id}));draw()});
+  b=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data());draw()});
+});
+})();
 </script>
 </body>
 </html>
