@@ -247,6 +247,20 @@ nav.style.justifyContent="flex-start";
   },e=>say("❌ "+e.code));
 });
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), logos={};
+const pages=["local","esports"].map(t=>document.getElementById("team-"+t));
+const show=()=>pages.forEach(page=>page.querySelectorAll(".card h2").forEach(h=>{
+  const src=logos[h.textContent];
+  if(!src||h.parentNode.querySelector("img.tlogo"))return;
+  const img=document.createElement("img");img.className="tlogo";img.src=src;
+  img.style.cssText="display:block;width:96px;height:96px;object-fit:cover;border-radius:50%;margin:0 auto 10px";
+  h.before(img);
+}));
+pages.forEach(p=>new MutationObserver(show).observe(p,{childList:true,subtree:true}));
+db.collection("teams").onSnapshot(s=>{s.docs.forEach(d=>{const t=d.data();if(t.logo)logos[t.name]=t.logo});show()});
+})();
 </script>
 </body>
 </html>
