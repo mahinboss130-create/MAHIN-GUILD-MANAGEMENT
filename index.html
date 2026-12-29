@@ -261,6 +261,55 @@ const show=()=>pages.forEach(page=>page.querySelectorAll(".card h2").forEach(h=>
 pages.forEach(p=>new MutationObserver(show).observe(p,{childList:true,subtree:true}));
 db.collection("teams").onSnapshot(s=>{s.docs.forEach(d=>{const t=d.data();if(t.logo)logos[t.name]=t.logo});show()});
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), nav=document.querySelector("nav");
+const admin=location.pathname.includes("admin");
+const say=t=>document.getElementById("status").textContent=t;
+const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);if(parent)parent.append(e);return e};
+const page=el("div",{id:"custom",hidden:true},document.querySelector("main"));
+const btn=el("button",{textContent:"CUSTOM PLAYER"},nav);
+btn.dataset.t="custom";btn.style.flexShrink=0;
+btn.onclick=()=>nav.querySelectorAll("button").forEach(x=>{x.classList.toggle("on",x===btn);document.getElementById(x.dataset.t).hidden=x!==btn});
+let P=[],N={},editing=null,stop=null,name,uid,num,list;
+const draw=()=>{
+  list.textContent="";
+  if(!P.length)list.textContent="Ekhono kono custom player nai.";
+  P.forEach(p=>{
+    const r=el("p",{textContent:p.name+" · UID: "+p.uid+(admin?" · "+(N[p.id]||"number nai"):"")},list);
+    if(!admin)return;
+    r.append(document.createElement("br"));
+    el("button",{textContent:"✏️ Edit"},r).onclick=()=>{editing=p.id;name.value=p.name;uid.value=p.uid;num.value=N[p.id]||"";name.scrollIntoView()};
+    const del=el("button",{textContent:"🗑 Delete"},r);
+    del.onclick=()=>{if(del.textContent!=="Sure?")return del.textContent="Sure?";db.doc("custom/"+p.id).delete().then(()=>db.doc("phones/"+p.id).delete()).catch(e=>say("❌ "+e.code))};
+  });
+};
+if(admin){
+  const form=el("div",{className:"card"},page);
+  el("h2",{textContent:"ADD CUSTOM PLAYER"},form);
+  name=el("input",{placeholder:"Player er naam"},form);
+  uid=el("input",{placeholder:"Free Fire UID"},form);
+  num=el("input",{type:"tel",placeholder:"Phone number"},form);
+  el("button",{className:"wide",textContent:"SAVE PLAYER"},form).onclick=async()=>{
+    if(!name.value.trim())return say("Naam dao");
+    const id=editing||"c"+Date.now();
+    try{
+      await db.doc("custom/"+id).set({name:name.value.trim(),uid:uid.value.trim()});
+      await db.doc("phones/"+id).set({phone:num.value.trim()});
+      editing=null;name.value=uid.value=num.value="";say("✅ Save hoyeche");
+    }catch(e){say("❌ "+e.code)}
+  };
+}
+const card=el("div",{className:"card"},page);
+el("h2",{textContent:"CUSTOM PLAYERS"},card);
+list=el("div",{},card);
+db.collection("custom").onSnapshot(s=>{P=s.docs.map(d=>({...d.data(),id:d.id}));draw()},e=>say("❌ "+e.code));
+if(admin)firebase.auth().onAuthStateChanged(u=>{
+  if(stop){stop();stop=null}
+  N={};draw();
+  if(u)stop=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data().phone);draw()});
+});
+})();
 </script>
 </body>
 </html>
