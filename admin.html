@@ -167,6 +167,48 @@ firebase.auth().onAuthStateChanged(u=>{
   b=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data().phone);draw()});
 });
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), nav=document.querySelector("nav"), main=document.querySelector("main");
+const admin=location.pathname.includes("admin");
+const say=t=>document.getElementById("status").textContent=t;
+const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);if(parent)parent.append(e);return e};
+nav.style.justifyContent="flex-start";
+[["local","LOCAL TEAM"],["esports","ESPORTS TEAM"]].forEach(([type,label])=>{
+  const page=el("div",{id:"team-"+type,hidden:true},main);
+  const btn=el("button",{textContent:label},nav);
+  btn.dataset.t=page.id;btn.style.flexShrink=0;
+  btn.onclick=()=>nav.querySelectorAll("button").forEach(x=>{x.classList.toggle("on",x===btn);document.getElementById(x.dataset.t).hidden=x!==btn});
+  let editing=null, name, inputs=[], save;
+  if(admin){
+    const form=el("div",{className:"card"},page);
+    el("h2",{textContent:"ADD "+label},form);
+    name=el("input",{placeholder:"Team er naam"},form);
+    for(let i=1;i<=4;i++)inputs.push([el("input",{placeholder:"Player "+i+" naam"},form),el("input",{placeholder:"Player "+i+" UID"},form)]);
+    save=el("button",{className:"wide",textContent:"SAVE TEAM"},form);
+    save.onclick=()=>{
+      if(!name.value.trim())return say("Team er naam dao");
+      db.doc("teams/"+(editing||"t"+Date.now())).set({type,name:name.value.trim(),players:inputs.map(([n,u])=>({n:n.value.trim(),u:u.value.trim()}))})
+      .then(()=>{say("✅ Save hoyeche");editing=null;name.value="";inputs.flat().forEach(x=>x.value="")}).catch(e=>say("❌ "+e.code));
+    };
+  }
+  const list=el("div",{},page);
+  db.collection("teams").where("type","==",type).onSnapshot(s=>{
+    list.textContent="";
+    if(s.empty)el("div",{className:"card",textContent:"Ekhono kono team nai."},list);
+    s.docs.forEach(d=>{
+      const t=d.data(), card=el("div",{className:"card"},list);
+      el("h2",{textContent:t.name},card);
+      t.players.forEach((p,i)=>el("div",{className:"row",textContent:(i+1)+". "+(p.n||"—")+(p.u?" · UID: "+p.u:"")},card));
+      if(admin){
+        el("button",{textContent:"✏️ Edit"},card).onclick=()=>{editing=d.id;name.value=t.name;inputs.forEach(([n,u],i)=>{n.value=t.players[i].n;u.value=t.players[i].u});name.scrollIntoView()};
+        const del=el("button",{textContent:"🗑 Delete"},card);
+        del.onclick=()=>{if(del.textContent!=="Sure?")return del.textContent="Sure?";db.doc("teams/"+d.id).delete().catch(e=>say("❌ "+e.code))};
+      }
+    });
+  },e=>say("❌ "+e.code));
+});
+})();
 </script>
 </body>
 </html>
