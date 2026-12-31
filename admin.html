@@ -379,6 +379,51 @@ if(admin)firebase.auth().onAuthStateChanged(u=>{
   if(u)stop=db.collection("phones").onSnapshot(s=>{N={};s.docs.forEach(d=>N[d.id]=d.data().phone);draw()});
 });
 })();
+</script><script>
+(()=>{
+const db=firebase.firestore(), nav=document.querySelector("nav");
+const admin=location.pathname.includes("admin");
+const say=t=>document.getElementById("status").textContent=t;
+const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);if(parent)parent.append(e);return e};
+const page=el("div",{id:"glory",hidden:true},document.querySelector("main"));
+const btn=el("button",{textContent:"GLORY"},nav);
+btn.dataset.t="glory";btn.style.flexShrink=0;
+btn.onclick=()=>nav.querySelectorAll("button").forEach(x=>{x.classList.toggle("on",x===btn);document.getElementById(x.dataset.t).hidden=x!==btn});
+const card=el("div",{className:"card"},page);
+el("h2",{textContent:"GUILD GLORY"},card);
+const info=el("p",{},card), search=el("input",{placeholder:"Nijer naam ba UID khujo"},card), list=el("div",{},card);
+let M=[],G={},draft={};
+const draw=()=>{
+  const q=search.value.toLowerCase(), focus=document.activeElement&&document.activeElement.dataset.id;
+  info.textContent="🔴 Lekhe nai: "+M.filter(m=>!(m.id in G)).length+" · Total: "+M.reduce((a,m)=>a+(G[m.id]||0),0);
+  list.textContent="";
+  M.filter(m=>(m.name+" "+m.uid).toLowerCase().includes(q)).sort((a,b)=>(G[b.id]??-1)-(G[a.id]??-1)).forEach(m=>{
+    const r=el("div",{},list);r.style.cssText="border-top:1px solid var(--line);padding:10px 0";
+    el("b",{textContent:(m.id in G?"✅ ":"🔴 ")+m.name+" — "+(m.id in G?G[m.id]+" glory":"lekhe nai")},r);
+    el("div",{textContent:"UID: "+(m.uid||"nai")},r);
+    const i=el("input",{type:"number",min:0,placeholder:"Glory likho",value:draft[m.id]||""},r);
+    i.dataset.id=m.id;i.oninput=()=>draft[m.id]=i.value;
+    el("button",{textContent:"SAVE GLORY"},r).onclick=()=>{
+      const g=Number(i.value);
+      if(i.value===""||!Number.isInteger(g)||g<0||g>1000000)return say("Thik glory number dao");
+      delete draft[m.id];
+      db.doc("glory/"+m.id).set({g,at:Date.now()}).then(()=>say("✅ Glory save hoyeche")).catch(e=>say("❌ "+e.code));
+    };
+    if(focus===m.id)i.focus();
+  });
+};
+if(admin){
+  const reset=el("button",{className:"wide",textContent:"RESET ALL GLORY"},card);
+  reset.onclick=()=>{
+    if(reset.textContent!=="Sure?"){reset.textContent="Sure?";setTimeout(()=>reset.textContent="RESET ALL GLORY",3000);return}
+    reset.textContent="RESET ALL GLORY";
+    Promise.all(Object.keys(G).map(id=>db.doc("glory/"+id).delete())).then(()=>say("✅ Reset hoyeche")).catch(e=>say("❌ "+e.code));
+  };
+}
+search.oninput=draw;
+db.collection("members").onSnapshot(s=>{M=s.docs.map(d=>({...d.data(),id:d.id}));draw()});
+db.collection("glory").onSnapshot(s=>{G={};s.docs.forEach(d=>G[d.id]=d.data().g);draw()},e=>say("❌ "+e.code));
+})();
 </script>
 </body>
 </html>
